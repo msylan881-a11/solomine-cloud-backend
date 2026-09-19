@@ -2,3 +2,7 @@ node_modules/
 .env
 .DS_Store
 *.log
+database.json
+
+.vercel
+.env*
