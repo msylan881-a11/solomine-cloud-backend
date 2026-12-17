@@ -108,48 +108,23 @@ app.post('/api/auth/login', (req, res) => {
   });
 });
 
-// ⚡ نقطة رصد سرعة الهاش ومعالجة التعدين الحقيقي من معالج كمبيوتر إبراهيم الجيل الـ 10
+// Mining is intentionally reported as unavailable until a verified real mining source is connected.
 app.get('/api/mining/status', (req, res) => {
-  res.json({
-    success: true,
-    nodeStatus: "ONLINE Active",
-    hardwareNode: "Intel Core CPU 10th Gen Connected",
-    globalHashrate: "2,650 GH/s"
+  res.status(503).json({
+    success: false,
+    nodeStatus: "NOT_CONNECTED",
+    hardwareNode: null,
+    globalHashrate: null,
+    message: "التعدين الفعلي غير متصل أو غير موثق. لا يتم عرض Hashrate أو أرباح تقديرية."
   });
 });
 
-// 💰 نقطة استقبال طلبات الإيداع الأمنية الصارمة (منع الإيداعات الوهمية)
+// Deposits are disabled until payment verification, authenticated accounts, and a ledger are implemented.
 app.post('/api/deposit/create', (req, res) => {
-  const { userName, userEmail, packageName, coin, price, powerValue, powerText, txHash } = req.body;
-  
-  if (!userEmail || !packageName || !coin || !price) {
-    return res.status(400).json({ success: false, message: '❌ بيانات الإيداع ناقصة! يرجى التأكد من جميع الحقول المطلوبة.' });
-  }
-
-  const now = Date.now();
-  const newDeposit = {
-    id: now,
-    userName,
-    userEmail: userEmail.toLowerCase(),
-    packageName,
-    coin,
-    price,
-    powerValue,
-    powerText,
-    txHash: txHash || 'لم يتم إدخال هاش المعاملة',
-    status: '⏳ قيد مراجعة الإدارة وفحص Bybit الحقيقي',
-    date: new Date().toLocaleDateString('ar-EG'),
-    time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
-    timestamp: now
-  };
-
-  database.deposits.unshift(newDeposit);
-  saveDatabase();
-  
-  res.json({ 
-    success: true, 
-    message: '✅ تم تسجيل طلب الإيداع الصادق بنجاح! بانتظار تأكيد إبراهيم اليدوي بعد فحص Bybit.',
-    deposit: newDeposit 
+  res.status(503).json({
+    success: false,
+    code: "DEPOSITS_DISABLED",
+    message: "الإيداعات معطلة مؤقتًا. لن نقبل أو نسجل طلب دفع قبل تفعيل التحقق الآلي الآمن من المعاملة."
   });
 });
 
@@ -192,31 +167,30 @@ app.post('/api/deposit/approve', (req, res) => {
   });
 });
 
-// 👑 نقطة رفض طلب الإيداع إذا لم تصل الحوالة
-app.post('/api/deposit/reject', (req, res) => {
-  const { depositId, adminEmail } = req.body;
-  
-  if (!adminEmail || (adminEmail.toLowerCase() !== 'ibrahim@solomine.cloud' && adminEmail.toLowerCase() !== 'msylan881@gmail.com')) {
-    return res.status(403).json({ success: false, message: '❌ غير مصرح لك! هذا الإجراء حصوري للمشرف إبراهيم فقط.' });
-  }
-
-  const deposit = database.deposits.find(d => d.id === depositId);
-  if (!deposit) {
-    return res.status(404).json({ success: false, message: '❌ طلب الإيداع غير موجود!' });
-  }
-
-  deposit.status = '❌ مرفوض (لم تصل الأموال)';
-  saveDatabase();
-
-  res.json({ 
-    success: true, 
-    message: 'تم رفض طلب الإيداع لعدم رصد الحوالة في حساب Bybit.' 
+// Manual approval is disabled: a client-supplied admin email is not authentication.
+app.post('/api/deposit/approve', (req, res) => {
+  res.status(503).json({
+    success: false,
+    code: "DEPOSIT_APPROVAL_DISABLED",
+    message: "اعتماد الإيداعات معطل حتى يتم تطبيق مصادقة إدارية حقيقية والتحقق من الدفع."
   });
 });
 
-// 📊 نقطة جلب جميع طلبات الإيداع للخزنة السرية
+app.post('/api/deposit/reject', (req, res) => {
+  res.status(503).json({
+    success: false,
+    code: "DEPOSIT_REVIEW_DISABLED",
+    message: "مراجعة الإيداعات معطلة مؤقتًا أثناء إصلاح نظام المصادقة والتحقق."
+  });
+});
+
+// Deposit records are private; endpoint disabled until admin authentication is implemented.
 app.get('/api/deposit/all', (req, res) => {
-  res.json({ success: true, deposits: database.deposits });
+  res.status(403).json({
+    success: false,
+    code: "ADMIN_AUTH_REQUIRED",
+    message: "الوصول إلى سجلات الإيداع يتطلب مصادقة إدارية غير متوفرة في النسخة الحالية."
+  });
 });
 
 app.listen(PORT, () => {
