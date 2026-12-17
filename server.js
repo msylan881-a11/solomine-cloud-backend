@@ -128,45 +128,6 @@ app.post('/api/deposit/create', (req, res) => {
   });
 });
 
-// 👑 نقطة موافقة إبراهيم اليدوية الحقيقية على الإيداع (ضخ الهاش الفعلي)
-app.post('/api/deposit/approve', (req, res) => {
-  const { depositId, adminEmail } = req.body;
-  
-  // فحص صلاحية المشرف
-  if (!adminEmail || (adminEmail.toLowerCase() !== 'ibrahim@solomine.cloud' && adminEmail.toLowerCase() !== 'msylan881@gmail.com')) {
-    return res.status(403).json({ success: false, message: '❌ غير مصرح لك! هذا الإجراء حصوري للمشرف إبراهيم فقط.' });
-  }
-
-  const deposit = database.deposits.find(d => d.id === depositId);
-  if (!deposit) {
-    return res.status(404).json({ success: false, message: '❌ طلب الإيداع غير موجود!' });
-  }
-
-  const user = database.users[deposit.userEmail];
-  
-  if (!user) {
-    return res.status(404).json({ success: false, message: '❌ المستخدم غير موجود في قاعدة البيانات!' });
-  }
-
-  // ضخ الهاش الفعلي في حساب العميل
-  user.hashPowers[deposit.coin] = (user.hashPowers[deposit.coin] || 0) + deposit.powerValue;
-  user.activePlans = (user.activePlans || 0) + 1;
-
-  // تحديث حالة الطلب
-  deposit.status = '✅ تم استلام الأموال وضخ الهاش بنجاح';
-  saveDatabase();
-
-  res.json({ 
-    success: true, 
-    message: `✓ تم تأكيد استلام ${deposit.price} في Bybit! تم ضخ +${deposit.powerText} لحساب ${deposit.userName} بصدق وأمانة.`,
-    updatedUser: { 
-      email: user.email, 
-      hashPowers: user.hashPowers, 
-      activePlans: user.activePlans 
-    }
-  });
-});
-
 // Manual approval is disabled: a client-supplied admin email is not authentication.
 app.post('/api/deposit/approve', (req, res) => {
   res.status(503).json({
